@@ -226,7 +226,6 @@
       { name: 'ヒップリフト', part: '全身', query: 'ヒップリフト お尻 背中 筋トレ' }
     ];
 
-    // 現在時刻から5時間引いた日付を「その日のキー（YYYY-MM-DD）」にする
     function getCycleDateKey(date = new Date()) {
       const shifted = new Date(date.getTime() - DAY_CUTOFF_HOUR * 60 * 60 * 1000);
       const y = shifted.getFullYear();
@@ -260,8 +259,8 @@
       return {
         xp: 0,
         totalCompleted: 0,
-        history: {},     // { 'YYYY-MM-DD': true }
-        dailyMenus: {},   // { 'YYYY-MM-DD': { part, diffIndex, items, checked } }
+        history: {},
+        dailyMenus: {},
         lastActiveDateKey: null
       };
     }
@@ -339,7 +338,7 @@
         if (state.history[key]) {
           streak++;
         } else {
-          if (i === 0) continue; // 今日の未完了は猶予
+          if (i === 0) continue;
           break;
         }
       }
@@ -458,7 +457,6 @@
       }
     }
 
-    // タイマー
     let timerInterval = null;
     let timerRemaining = 45;
     function openTimer(label, sec) {
@@ -500,7 +498,6 @@
       document.getElementById('timerModal').classList.add('hidden');
     }
 
-    // タブ切り替え
     function switchTab(tab) {
       ['workout', 'stats', 'backup'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
@@ -508,7 +505,6 @@
       });
     }
 
-    // バックアップ
     function exportData() {
       document.getElementById('backupBox').value = JSON.stringify(state, null, 2);
     }
@@ -532,7 +528,6 @@
       reader.readAsText(file);
     }
 
-    // 毎秒カウントダウン＆5:00切り替わり監視
     setInterval(() => {
       const now = new Date();
       const next = getNextCutoffDate(now);
