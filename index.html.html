@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CorePulse | 自重筋トレ＆レベルアップ</title>
+    
+    <!-- iOS PWA (ホーム画面に追加) 対応メタタグ -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CorePulse">
+    <meta name="theme-color" content="#0f172a">
+    
+    <!-- アプリアイコン (SVGデータURI) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><path d='M25 55 L40 55 L48 30 L56 70 L64 45 L75 45' stroke='%2310b981' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><path d='M25 55 L40 55 L48 30 L56 70 L64 45 L75 45' stroke='%2310b981' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+                        num: ['"Inter"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #090e1a;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* iOSセーフエリア対応 */
+        .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem); }
+        .pt-safe { padding-top: env(safe-area-inset-top); }
+        .bottom-nav-safe { padding-bottom: env(safe-area-inset-bottom); }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 紙吹雪アニメーション */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            top: -12px;
+            width: 10px;
+            height: 10px;
+            z-index: 9999;
+            pointer-events: none;
+            animation: confetti-fall 2.6s ease-out forwards;
+        }
+
+        /* チェックボックスアニメーション */
+        @keyframes check-pop {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        .animate-check-pop { animation: check-pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- ======================== ヘッダー（ステータス） ======================== -->
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 pt-safe">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="zap" class="w-5 h-5 text-slate-950 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <h1 class="font-num font-extrabold text-lg tracking-tight leading-none text-white">CorePulse</h1>
+                    <span id="header-rank-title" class="text-[11px] font-medium text-emerald-400">ルーキー・トレーニー</span>
+                </div>
+            </div>
+
+            <!-- ストリーク & レベル -->
+            <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1 bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 rounded-full">
+                    <i data-lucide="flame" class="w-4 h-4 text-orange-400 fill-orange-400"></i>
+                    <span id="header-streak" class="font-num font-bold text-xs text-white">0日</span>
+                </div>
+                <div class="flex items-center gap-1 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 rounded-full">
+                    <span class="text-[10px] font-bold text-emerald-400 uppercase">Lv.</span>
+                    <span id="header-level" class="font-num font-extrabold text-sm text-emerald-400 leading-none">1</span>
+                </div>
+            </div>
+        </div>
+        <!-- XPプログレスバー -->
+        <div class="max-w-md mx-auto px-4 pb-2.5">
+            <div class="flex justify-between text-[10px] font-num font-semibold text-slate-400 mb-1">
+                <span>EXP</span>
+                <span id="header-xp-text">0 / 100 XP</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div id="header-xp-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================== メインコンテンツ ======================== -->
+    <main class="flex-1 max-w-md w-full mx-auto px-4 pt-4 pb-safe">
+
+        <!-- タブ1: 今日のトレ -->
+        <section id="tab-home" class="space-y-4">
+            
+            <!-- 今日のターゲットカード（日付ロック＋人体シルエットSVG） -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="space-y-2 flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full">
+                                <i data-lucide="lock" class="w-3 h-3"></i>
+                                本日固定
+                            </span>
+                            <span id="today-date-label" class="text-[11px] font-num font-semibold text-slate-400"></span>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-bold text-slate-400">今日のターゲット</div>
+                            <div class="flex items-baseline gap-2 flex-wrap">
+                                <h2 id="today-part-label" class="text-2xl font-black text-white">全身</h2>
+                                <span id="today-level-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">初級</span>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-snug">
+                            日付ごとに自動決定・ロックされます。<br>次の変更は翌0:00以降です。
+                        </p>
+                    </div>
+                    <!-- 大きめの人体シルエットSVG -->
+                    <div id="today-body-svg" class="shrink-0 w-24 h-28 bg-slate-950/70 border border-slate-800 rounded-2xl flex items-center justify-center p-1.5 shadow-inner">
+                        <!-- JSで動的生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 進捗 & タイマーボタン -->
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <span>今日のメニュー</span>
+                    <span id="today-status-badge" class="text-[11px] font-num font-bold bg-slate-800 text-cyan-400 px-2 py-0.5 rounded-full border border-slate-700">0 / 0</span>
+                </h2>
+                <button id="btn-open-timer-top" class="text-xs font-bold text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-400/30 active:scale-95 transition-transform">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                    タイマー
+                </button>
+            </div>
+
+            <!-- ワークアウト種目リスト -->
+            <div id="workout-list" class="space-y-3">
+                <!-- JSで動的生成 -->
+            </div>
+
+            <!-- トレーニング完了ボタン -->
+            <div class="pt-2 pb-4">
+                <button id="btn-complete-workout" disabled class="w-full py-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2 transition-all bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span id="btn-complete-text">全種目をチェックして完了！</span>
+                </button>
+            </div>
+
+        </section>
+
+        <!-- タブ2: 記録・Lv -->
+        <section id="tab-records" class="space-y-4 hidden">
+            
+            <!-- サマリー3カード -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-center">
+                    <div class="w-8 h-8 mx-auto rounded-lg bg-orange-400/15 flex items-center justify-center mb-1.5">
+                        <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+                    </div>
+                    <div id="stat-streak" class="font-num font-extrabold text-xl text-white">0</div>
+                    <div class="text-[10px] font-bold text-slate-400">連続日数</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-center">
+                    <div class="w-8 h-8 mx-auto rounded-lg bg-emerald-400/15 flex items-center justify-center mb-1.5">
+                        <i data-lucide="calendar-check-2" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div id="stat-total-days" class="font-num font-extrabold text-xl text-white">0</div>
+                    <div class="text-[10px] font-bold text-slate-400">累計回数</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-center">
+                    <div class="w-8 h-8 mx-auto rounded-lg bg-cyan-400/15 flex items-center justify-center mb-1.5">
+                        <i data-lucide="dumbbell" class="w-4 h-4 text-cyan-400"></i>
+                    </div>
+                    <div id="stat-total-exercises" class="font-num font-extrabold text-xl text-white">0</div>
+                    <div class="text-[10px] font-bold text-slate-400">累計種目</div>
+                </div>
+            </div>
+
+            <!-- 過去30日間のヒートマップ -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <i data-lucide="grid-3x3" class="w-4 h-4 text-emerald-400"></i>
+                        過去30日間の継続記録
+                    </h2>
+                    <span class="text-[10px] text-slate-400 font-medium">濃いほど達成</span>
+                </div>
+                <div id="heatmap-grid" class="grid grid-cols-10 gap-1.5">
+                    <!-- JSで動的生成 -->
+                </div>
+            </div>
+
+            <!-- 履歴リスト -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                <h2 class="text-sm font-bold text-white flex items-center gap-1.5 mb-3">
+                    <i data-lucide="history" class="w-4 h-4 text-cyan-400"></i>
+                    トレーニング履歴
+                </h2>
+                <div id="history-list" class="space-y-2.5 max-h-80 overflow-y-auto no-scrollbar">
+                    <!-- JSで動的生成 -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- タブ3: 保存ガイド -->
+        <section id="tab-guide" class="space-y-4 hidden">
+            
+            <!-- iPhoneホーム画面追加ガイド -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-400/15 flex items-center justify-center shrink-0">
+                        <i data-lucide="smartphone" class="w-5 h-5 text-cyan-400"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-white leading-tight">iPhoneのホーム画面に追加</h2>
+                        <p class="text-[11px] text-slate-400">完全無料・アプリ感覚で毎日起動できます</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="flex items-start gap-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+                        <span class="w-6 h-6 rounded-full bg-emerald-400 text-slate-950 font-num font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <p class="text-xs text-slate-200 leading-relaxed">
+                            このHTMLを <span class="font-bold text-white">index.html</span> として <span class="text-cyan-400 font-semibold">GitHub Pages</span> や <span class="text-cyan-400 font-semibold">Netlify Drop</span> にアップロードし、無料で公開します。
+                        </p>
+                    </div>
+                    <div class="flex items-start gap-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+                        <span class="w-6 h-6 rounded-full bg-emerald-400 text-slate-950 font-num font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <p class="text-xs text-slate-200 leading-relaxed">
+                            iPhoneの <span class="font-bold text-white">Safari</span> で公開URLを開き、画面下部の<span class="inline-flex items-center gap-1 bg-slate-800 px-1.5 py-0.5 rounded mx-1 text-cyan-300"><i data-lucide="share" class="w-3 h-3"></i>共有ボタン</span>をタップします。
+                        </p>
+                    </div>
+                    <div class="flex items-start gap-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+                        <span class="w-6 h-6 rounded-full bg-emerald-400 text-slate-950 font-num font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                        <p class="text-xs text-slate-200 leading-relaxed">
+                            メニューから「<span class="font-bold text-white">ホーム画面に追加</span>」→ 右上の「<span class="font-bold text-emerald-400">追加</span>」をタップすれば完了です！
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- データバックアップ -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="database" class="w-4 h-4 text-orange-400"></i>
+                    データのバックアップ（JSON）
+                </h3>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    記録は端末の <span class="font-num text-slate-300">localStorage</span> に保存されます。機種変更などに備えていつでも書き出し／復元できます。
+                </p>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button id="btn-export" class="py-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+                        書き出し
+                    </button>
+                    <label class="py-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4 text-cyan-400"></i>
+                        読み込み
+                        <input type="file" id="input-import" accept=".json" class="hidden">
+                    </label>
+                </div>
+                <button id="btn-reset-data" class="w-full py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-[11px] font-bold text-red-400 flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    すべての記録をリセット
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ======================== 下部ナビゲーション ======================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-slate-950/90 backdrop-blur-lg border-t border-slate-800/90 bottom-nav-safe">
+        <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+            <button data-tab="home" class="nav-tab flex flex-col items-center justify-center gap-1 text-emerald-400 transition-colors">
+                <i data-lucide="dumbbell" class="w-5 h-5 stroke-[2.2]"></i>
+                <span class="text-[10px] font-bold">今日のトレ</span>
+            </button>
+            <button data-tab="records" class="nav-tab flex flex-col items-center justify-center gap-1 text-slate-400 transition-colors">
+                <i data-lucide="trophy" class="w-5 h-5 stroke-[2]"></i>
+                <span class="text-[10px] font-bold">記録・Lv</span>
+            </button>
+            <button data-tab="guide" class="nav-tab flex flex-col items-center justify-center gap-1 text-slate-400 transition-colors">
+                <i data-lucide="smartphone" class="w-5 h-5 stroke-[2]"></i>
+                <span class="text-[10px] font-bold">保存ガイド</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ======================== タイマーモーダル ======================== -->
+    <div id="timer-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2 truncate pr-2">
+                    <i data-lucide="timer" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+                    <span id="timer-title" class="truncate">カウントダウンタイマー</span>
+                </h3>
+                <button id="btn-close-timer" class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="relative w-48 h-48 mx-auto flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="44" stroke="#1e293b" stroke-width="8" fill="none"></circle>
+                    <circle id="timer-ring" cx="50" cy="50" r="44" stroke="#10b981" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="0" class="transition-all duration-300"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="timer-display" class="font-num font-extrabold text-5xl text-white tracking-tight">00:30</span>
+                    <span id="timer-status" class="text-xs font-bold text-cyan-400 mt-1">準備OK</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button data-sec="30" class="timer-preset py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-num font-bold text-white active:scale-95">30秒</button>
+                <button data-sec="45" class="timer-preset py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-num font-bold text-white active:scale-95">45秒</button>
+                <button data-sec="60" class="timer-preset py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-num font-bold text-white active:scale-95">60秒</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-timer-start" class="py-3.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                    <i data-lucide="play" class="w-4 h-4 fill-slate-950"></i>
+                    スタート
+                </button>
+                <button id="btn-timer-reset" class="py-3.5 rounded-xl bg-slate-700 text-white font-bold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    リセット
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================== お祝い / レベルアップモーダル ======================== -->
+    <div id="celebration-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-5">
+        <div class="bg-slate-900 border border-emerald-400/50 w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl shadow-emerald-500/20 space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center shadow-lg">
+                <i data-lucide="trophy" class="w-8 h-8 text-slate-950 stroke-[2.5]"></i>
+            </div>
+            <div>
+                <h3 id="celeb-title" class="text-xl font-black text-white">ナイスファイト！</h3>
+                <p class="text-xs text-slate-300 mt-1">今日のトレーニングを記録しました</p>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex items-center justify-center gap-2">
+                <span class="text-xs font-bold text-slate-400">獲得経験値</span>
+                <span id="celeb-xp" class="font-num font-extrabold text-xl text-emerald-400">+50 XP</span>
+            </div>
+            <div id="celeb-levelup-badge" class="hidden bg-cyan-400/15 border border-cyan-400/40 text-cyan-300 text-xs font-bold py-2 px-3 rounded-xl">
+                🎉 レベルアップ！ Lv.<span id="celeb-new-level">2</span> になりました！
+            </div>
+            <button id="btn-close-celeb" class="w-full py-3.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm active:scale-95 transition-transform">
+                最高！閉じる
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================== 確認モーダル ======================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-5">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-xs rounded-3xl p-5 text-center space-y-4">
+            <h3 class="text-base font-bold text-white">本当にリセットしますか？</h3>
+            <p class="text-xs text-slate-400">これまでのレベル・連続日数・履歴がすべて削除されます。今日のメニューは再選出されます。</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-confirm-cancel" class="py-2.5 rounded-xl bg-slate-700 text-white text-xs font-bold">キャンセル</button>
+                <button id="btn-confirm-ok" class="py-2.5 rounded-xl bg-red-500 text-white text-xs font-bold">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================== トースト通知 ======================== -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-emerald-400/50 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2 whitespace-nowrap">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">メッセージ</span>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. 自重トレーニング種目データ（16種目）
+        // ============================================================
+        const EXERCISES = [
+            // 上半身
+            { id: 'pushup', name: 'プッシュアップ（腕立て伏せ）', part: 'upper', partLabel: '上半身', target: '大胸筋・上腕三頭筋・肩', levels: { beginner: '10回 × 2セット', intermediate: '15回 × 3セット', advanced: '25回 × 3セット' }, tip: '体を頭からかかとまで一直線に保ち、胸を床すれすれまで下ろします。', searchQuery: '腕立て伏せ 正しいフォーム 解説', defaultTimer: 45 },
+            { id: 'wide_pushup', name: 'ワイドプッシュアップ', part: 'upper', partLabel: '上半身', target: '大胸筋外側', levels: { beginner: '8回 × 2セット', intermediate: '14回 × 3セット', advanced: '20回 × 3セット' }, tip: '手幅を肩幅の1.5倍ほどに広げ、胸をしっかり開いて下ろします。', searchQuery: 'ワイドプッシュアップ フォーム', defaultTimer: 45 },
+            { id: 'diamond_pushup', name: 'ダイヤモンドプッシュアップ', part: 'upper', partLabel: '上半身', target: '上腕三頭筋・大胸筋内側', levels: { beginner: '6回 × 2セット（膝つき可）', intermediate: '10回 × 3セット', advanced: '15回 × 3セット' }, tip: '親指と人差し指で三角形を作り、肘を脇に絞って押し上げます。', searchQuery: 'ダイヤモンドプッシュアップ やり方', defaultTimer: 45 },
+            { id: 'pike_pushup', name: 'パイクプッシュアップ', part: 'upper', partLabel: '上半身', target: '三角筋（肩）・上腕三頭筋', levels: { beginner: '8回 × 2セット', intermediate: '12回 × 3セット', advanced: '18回 × 3セット' }, tip: 'お尻を高く上げて逆V字の姿勢を作り、頭頂部を床に近づけます。', searchQuery: 'パイクプッシュアップ 肩', defaultTimer: 45 },
+            { id: 'tricep_dips', name: 'リバースプッシュアップ（ディップス）', part: 'upper', partLabel: '上半身', target: '上腕三頭筋（二の腕）', levels: { beginner: '10回 × 2セット', intermediate: '15回 × 3セット', advanced: '20回 × 3セット' }, tip: '椅子や段差に手を後ろ向きにつき、肘を90度まで曲げて伸ばします。', searchQuery: 'リバースプッシュアップ 自宅', defaultTimer: 40 },
+
+            // 下半身
+            { id: 'squat', name: 'ノーマルスクワット', part: 'lower', partLabel: '下半身', target: '大腿四頭筋・大殿筋', levels: { beginner: '12回 × 2セット', intermediate: '20回 × 3セット', advanced: '30回 × 3セット' }, tip: '背筋を伸ばし、膝がつま先より前に出すぎないようお尻を後ろに引きます。', searchQuery: 'スクワット 正しいフォーム 自宅', defaultTimer: 45 },
+            { id: 'lunge', name: 'バックランジ', part: 'lower', partLabel: '下半身', target: '大殿筋・ハムストリングス', levels: { beginner: '左右8回 × 2セット', intermediate: '左右12回 × 3セット', advanced: '左右16回 × 3セット' }, tip: '足を後ろに大きく引き、前の膝が90度になるまで真下に沈みます。', searchQuery: 'バックランジ やり方 フォーム', defaultTimer: 45 },
+            { id: 'sumo_squat', name: 'ワイド（相撲）スクワット', part: 'lower', partLabel: '下半身', target: '内転筋（内もも）・お尻', levels: { beginner: '12回 × 2セット', intermediate: '18回 × 3セット', advanced: '25回 × 3セット' }, tip: '足を大きく開き、つま先を45度外に向けて深く腰を下ろします。', searchQuery: 'ワイドスクワット 内もも フォーム', defaultTimer: 45 },
+            { id: 'glute_bridge', name: 'ヒップリフト（グルートブリッジ）', part: 'lower', partLabel: '下半身', target: '大殿筋・ハムストリングス', levels: { beginner: '12回 × 2セット', intermediate: '20回 × 3セット', advanced: '30回 × 3セット' }, tip: '仰向けで膝を立て、お尻をギュッと締めながら腰を高く持ち上げます。', searchQuery: 'ヒップリフト 正しいやり方', defaultTimer: 40 },
+            { id: 'calf_raise', name: 'カーフレイズ（かかと上げ）', part: 'lower', partLabel: '下半身', target: '下腿三頭筋（ふくらはぎ）', levels: { beginner: '15回 × 2セット', intermediate: '25回 × 3セット', advanced: '40回 × 3セット' }, tip: '壁に手を添えて、かかとを限界まで高く上げて1秒キープします。', searchQuery: 'カーフレイズ 自宅 フォーム', defaultTimer: 30 },
+
+            // 体幹
+            { id: 'plank', name: 'プランク', part: 'core', partLabel: '体幹', target: '腹直筋・腹横筋（体幹全体）', levels: { beginner: '30秒 × 2セット', intermediate: '45秒 × 3セット', advanced: '60秒 × 3セット' }, tip: '腰が反ったりお尻が上がったりしないよう、一直線をキープします。', searchQuery: 'プランク 正しいフォーム 解説', defaultTimer: 45 },
+            { id: 'crunch', name: 'クランチ', part: 'core', partLabel: '体幹', target: '腹直筋（上部）', levels: { beginner: '12回 × 2セット', intermediate: '20回 × 3セット', advanced: '30回 × 3セット' }, tip: '反動を使わず、おへそを覗き込むように背中を丸めて起こします。', searchQuery: 'クランチ 腹筋 正しいやり方', defaultTimer: 40 },
+            { id: 'leg_raise', name: 'レッグレイズ', part: 'core', partLabel: '体幹', target: '腹直筋（下部）・腸腰筋', levels: { beginner: '10回 × 2セット', intermediate: '15回 × 3セット', advanced: '20回 × 3セット' }, tip: '腰が床から浮かないように意識しながら、足をゆっくり上げ下げします。', searchQuery: 'レッグレイズ 腰痛めない フォーム', defaultTimer: 40 },
+            { id: 'side_plank', name: 'サイドプランク', part: 'core', partLabel: '体幹', target: '腹斜筋（くびれ・脇腹）', levels: { beginner: '左右20秒 × 2セット', intermediate: '左右35秒 × 2セット', advanced: '左右50秒 × 2セット' }, tip: '横向きになり、肘の真上に肩を置いて腰を高く保ちます。', searchQuery: 'サイドプランク フォーム 解説', defaultTimer: 30 },
+
+            // 全身
+            { id: 'mountain_climber', name: 'マウンテンクライマー', part: 'all', partLabel: '全身', target: '体幹・下半身・心肺機能', levels: { beginner: '20秒 × 2セット', intermediate: '30秒 × 3セット', advanced: '45秒 × 3セット' }, tip: '腕立ての姿勢から、膝を胸に引きつけるようにリズミカルに動かします。', searchQuery: 'マウンテンクライマー 正しいやり方', defaultTimer: 30 },
+            { id: 'burpee', name: 'バーピー（ジャンプなし可）', part: 'all', partLabel: '全身', target: '全身・脂肪燃焼', levels: { beginner: '8回 × 2セット', intermediate: '12回 × 3セット', advanced: '18回 × 3セット' }, tip: 'しゃがんで足を後ろに伸ばし、戻って立ち上がります。自分のペースでOK。', searchQuery: 'バーピー 正しいフォーム 自宅', defaultTimer: 40 }
+        ];
+
+        const RANKS = [
+            'ルーキー・トレーニー',
+            'アイアン・チャレンジャー',
+            'コア・アスリート',
+            'シャドウ・グラディエーター',
+            'レジェンド・ボディビルダー'
+        ];
+
+        const PART_LABELS = { all: '全身', upper: '上半身', lower: '下半身', core: '体幹' };
+        const LEVEL_LABELS = { beginner: '初級', intermediate: '中級', advanced: '上級' };
+        const STORAGE_KEY = 'corepulse_state_v2';
+
+        // ============================================================
+        // 2. 日付シード＆状態管理（localStorage保存・本日固定ロック）
+        // ============================================================
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // 日付文字列から決定論的なシード値を生成（同じ日は常に同じ値）
+        function hashString(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        // シード付き疑似乱数ジェネレーター (Mulberry32)
+        function createSeededRandom(seed) {
+            let a = seed;
+            return function() {
+                a |= 0; a = a + 0x6D2B79F5 | 0;
+                let t = Math.imul(a ^ a >>> 15, 1 | a);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        let appState = {
+            xp: 0,
+            level: 1,
+            history: [],
+            lockedDate: null,      // メニューをロックした日付 (YYYY-MM-DD)
+            todayPart: 'all',      // 自動決定された部位
+            todayLevel: 'beginner',// 自動決定された難易度
+            currentMenu: [],       // [{ id, done }]
+            completedToday: false  // 今日すでに完了ボタンを押したか
+        };
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('保存エラー:', e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) {
+                console.error('読み込みエラー:', e);
+            }
+            ensureTodayLockedMenu();
+        }
+
+        // 日付が変わった時のみ新メニューを自動選出＆ロック
+        function ensureTodayLockedMenu() {
+            const today = getTodayStr();
+            if (appState.lockedDate === today && Array.isArray(appState.currentMenu) && appState.currentMenu.length > 0) {
+                return; // 本日分はすでにロック済み（変更不可）
+            }
+
+            const rng = createSeededRandom(hashString(`CorePulse_${today}`));
+            const parts = ['all', 'upper', 'lower', 'core'];
+            const levels = ['beginner', 'intermediate', 'advanced'];
+
+            appState.todayPart = parts[Math.floor(rng() * parts.length)];
+            appState.todayLevel = levels[Math.floor(rng() * levels.length)];
+
+            // 部位に合う種目を抽出
+            let pool = EXERCISES;
+            if (appState.todayPart !== 'all') {
+                pool = EXERCISES.filter(ex => ex.part === appState.todayPart || ex.part === 'all');
+            }
+
+            // シード付きシャッフル (Fisher-Yates)
+            const shuffled = [...pool];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(rng() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            // 3〜4種目を自動選出
+            const count = Math.min(shuffled.length, rng() > 0.4 ? 4 : 3);
+            appState.currentMenu = shuffled.slice(0, count).map(ex => ({ id: ex.id, done: false }));
+            appState.lockedDate = today;
+            appState.completedToday = false;
+            saveState();
+        }
+
+        function calculateStreak() {
+            if (!appState.history.length) return 0;
+            const dateSet = new Set(appState.history.map(h => h.date));
+            let streak = 0;
+            const d = new Date();
+            const fmt = (dateObj) => `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+
+            // 今日まだやっていない場合、昨日からカウント開始
+            if (!dateSet.has(fmt(d))) {
+                d.setDate(d.getDate() - 1);
+            }
+            while (dateSet.has(fmt(d))) {
+                streak++;
+                d.setDate(d.getDate() - 1);
+            }
+            return streak;
+        }
+
+        // ============================================================
+        // 3. インラインSVG 人体シルエットイラスト
+        // ============================================================
+        function getBodySVG(part, isSmall = false) {
+            const upper = (part === 'upper' || part === 'all');
+            const core  = (part === 'core'  || part === 'all');
+            const lower = (part === 'lower' || part === 'all');
+
+            const baseFill = '#334155'; // 非アクティブ（スレート）
+            const cUpper = upper ? '#22d3ee' : baseFill; // 上半身: シアン
+            const cCore  = core  ? '#10b981' : baseFill; // 体幹: エメラルド
+            const cLower = lower ? '#34d399' : baseFill; // 下半身: ライトエメラルド
+
+            const glowUpper = upper ? 'filter: drop-shadow(0 0 4px rgba(34,211,238,0.65));' : '';
+            const glowCore  = core  ? 'filter: drop-shadow(0 0 4px rgba(16,185,129,0.7));' : '';
+            const glowLower = lower ? 'filter: drop-shadow(0 0 4px rgba(52,211,153,0.65));' : '';
+
+            const sizeClass = isSmall ? 'w-11 h-14' : 'w-20 h-24';
+
+            return `
+            <svg viewBox="0 0 100 120" class="${sizeClass} mx-auto" aria-label="${part} 部位イラスト">
+                <!-- 頭部・首 -->
+                <circle cx="50" cy="14" r="9" fill="#475569"/>
+                <rect x="46" y="23" width="8" height="5" rx="2" fill="#475569"/>
+
+                <!-- 上半身（胸・肩・腕） -->
+                <g style="${glowUpper}">
+                    <path d="M29 31 C29 27, 36 26, 50 26 C64 26, 71 27, 71 31 L68 46 C68 48, 64 49, 50 49 C36 49, 32 48, 32 46 Z" fill="${cUpper}"/>
+                    <path d="M28 31 L18 59 C17 62, 21 64, 24 61 L32 39 Z" fill="${cUpper}"/>
+                    <path d="M72 31 L82 59 C83 62, 79 64, 76 61 L68 39 Z" fill="${cUpper}"/>
+                </g>
+
+                <!-- 体幹（腹筋） -->
+                <g style="${glowCore}">
+                    <path d="M33 50 L67 50 L65 71 C65 73, 58 74, 50 74 C42 74, 35 73, 35 71 Z" fill="${cCore}"/>
+                    ${core ? '<line x1="50" y1="52" x2="50" y2="71" stroke="#0f172a" stroke-width="1.5" stroke-opacity="0.35"/><line x1="39" y1="58" x2="61" y2="58" stroke="#0f172a" stroke-width="1.2" stroke-opacity="0.3"/><line x1="40" y1="64" x2="60" y2="64" stroke="#0f172a" stroke-width="1.2" stroke-opacity="0.3"/>' : ''}
+                </g>
+
+                <!-- 下半身（脚） -->
+                <g style="${glowLower}">
+                    <path d="M35 74 L48 74 L45 113 C45 116, 37 116, 37 113 L34 78 Z" fill="${cLower}"/>
+                    <path d="M52 74 L65 74 L66 78 L63 113 C63 116, 55 116, 55 113 Z" fill="${cLower}"/>
+                </g>
+            </svg>`;
+        }
+
+        // ============================================================
+        // 4. UIレンダリング
+        // ============================================================
+        function updateHeader() {
+            const xpNeeded = appState.level * 100;
+            const pct = Math.min(100, Math.round((appState.xp / xpNeeded) * 100));
+            const rankIdx = Math.min(RANKS.length - 1, Math.floor((appState.level - 1) / 2));
+
+            document.getElementById('header-level').textContent = appState.level;
+            document.getElementById('header-xp-text').textContent = `${appState.xp} / ${xpNeeded} XP`;
+            document.getElementById('header-xp-bar').style.width = `${pct}%`;
+            document.getElementById('header-streak').textContent = `${calculateStreak()}日`;
+            document.getElementById('header-rank-title').textContent = RANKS[rankIdx];
+        }
+
+        function renderWorkoutList() {
+            // 今日のターゲットカード更新
+            document.getElementById('today-date-label').textContent = appState.lockedDate || getTodayStr();
+            document.getElementById('today-part-label').textContent = PART_LABELS[appState.todayPart] || '全身';
+            document.getElementById('today-level-badge').textContent = LEVEL_LABELS[appState.todayLevel] || '初級';
+            document.getElementById('today-body-svg').innerHTML = getBodySVG(appState.todayPart, false);
+
+            const container = document.getElementById('workout-list');
+            container.innerHTML = '';
+
+            let doneCount = 0;
+            appState.currentMenu.forEach((item, index) => {
+                const ex = EXERCISES.find(e => e.id === item.id);
+                if (!ex) return;
+                if (item.done) doneCount++;
+
+                const levelText = ex.levels[appState.todayLevel] || ex.levels.beginner;
+                const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.searchQuery)}`;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-4 border transition-all duration-200 ${
+                    item.done 
+                        ? 'bg-emerald-500/10 border-emerald-400/50' 
+                        : 'bg-slate-900/90 border-slate-800'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <button onclick="toggleExercise(${index})" aria-label="完了チェック" class="mt-0.5 w-7 h-7 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                            item.done 
+                                ? 'bg-emerald-400 text-slate-950 animate-check-pop shadow-md shadow-emerald-400/30' 
+                                : 'bg-slate-800 border-2 border-slate-600 text-transparent'
+                        }">
+                            <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 mb-1 flex-wrap">
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-cyan-400 border border-slate-700">${ex.partLabel}</span>
+                                        <span class="text-[10px] font-medium text-slate-400 truncate">${ex.target}</span>
+                                    </div>
+                                    <h3 class="font-bold text-sm leading-snug ${item.done ? 'text-emerald-300 line-through' : 'text-white'}">${ex.name}</h3>
+                                    <p class="font-num font-bold text-xs text-emerald-400 mt-1">${levelText}</p>
+                                </div>
+                                <!-- ミニ人体SVGバッジ -->
+                                <div class="shrink-0 bg-slate-950/70 border border-slate-800 rounded-xl p-1 flex items-center justify-center">
+                                    ${getBodySVG(ex.part, true)}
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-300 leading-relaxed mt-2 bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/80">${ex.tip}</p>
+                            
+                            <div class="flex items-center gap-2 mt-3">
+                                <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2 px-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                                    <i data-lucide="youtube" class="w-4 h-4"></i>
+                                    参考動画を見る
+                                </a>
+                                <button onclick="openTimer(${ex.defaultTimer}, '${ex.name}')" class="py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-transform">
+                                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                                    ${ex.defaultTimer}秒
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            const total = appState.currentMenu.length;
+            document.getElementById('today-status-badge').textContent = `${doneCount} / ${total}`;
+            const completeBtn = document.getElementById('btn-complete-workout');
+            const completeText = document.getElementById('btn-complete-text');
+
+            if (appState.completedToday) {
+                completeBtn.disabled = true;
+                completeBtn.className = 'w-full py-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2 transition-all bg-emerald-500/15 text-emerald-400 border border-emerald-400/30 cursor-default';
+                completeText.textContent = '本日のトレーニング完了済み！';
+            } else if (total > 0 && doneCount === total) {
+                completeBtn.disabled = false;
+                completeBtn.className = 'w-full py-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 shadow-lg shadow-emerald-500/25 active:scale-[0.98] cursor-pointer';
+                completeText.textContent = 'トレーニング完了！XPを獲得';
+            } else {
+                completeBtn.disabled = true;
+                completeBtn.className = 'w-full py-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2 transition-all bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed';
+                completeText.textContent = `あと ${total - doneCount} 種目で完了！`;
+            }
+
+            lucide.createIcons();
+        }
+
+        window.toggleExercise = function(index) {
+            appState.currentMenu[index].done = !appState.currentMenu[index].done;
+            saveState();
+            renderWorkoutList();
+        };
+
+        function completeWorkout() {
+            if (appState.completedToday) return;
+
+            const levelBonus = { beginner: 10, intermediate: 20, advanced: 35 }[appState.todayLevel] || 10;
+            const gainedXp = (appState.currentMenu.length * 15) + levelBonus;
+
+            const exerciseNames = appState.currentMenu.map(item => {
+                const found = EXERCISES.find(e => e.id === item.id);
+                return found ? found.name.split('（')[0] : '';
+            });
+
+            appState.history.unshift({
+                date: getTodayStr(),
+                part: PART_LABELS[appState.todayPart],
+                level: LEVEL_LABELS[appState.todayLevel],
+                count: appState.currentMenu.length,
+                xp: gainedXp,
+                exercises: exerciseNames
+            });
+
+            appState.xp += gainedXp;
+            let leveledUp = false;
+            while (appState.xp >= appState.level * 100) {
+                appState.xp -= appState.level * 100;
+                appState.level++;
+                leveledUp = true;
+            }
+
+            appState.completedToday = true;
+            saveState();
+            updateHeader();
+            renderWorkoutList();
+            renderRecords();
+
+            document.getElementById('celeb-xp').textContent = `+${gainedXp} XP`;
+            const lvBadge = document.getElementById('celeb-levelup-badge');
+            if (leveledUp) {
+                document.getElementById('celeb-title').textContent = 'レベルアップ！！';
+                document.getElementById('celeb-new-level').textContent = appState.level;
+                lvBadge.classList.remove('hidden');
+                fireConfetti(60);
+            } else {
+                document.getElementById('celeb-title').textContent = 'ナイスファイト！';
+                lvBadge.classList.add('hidden');
+                fireConfetti(30);
+            }
+
+            const modal = document.getElementById('celebration-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function fireConfetti(count) {
+            const colors = ['#10b981', '#22d3ee', '#34d399', '#facc15', '#f472b6', '#ffffff'];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.style.left = `${Math.random() * 100}vw`;
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                el.style.animationDuration = `${1.8 + Math.random() * 1.4}s`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 3400);
+            }
+        }
+
+        // ============================================================
+        // 5. 記録・過去30日ヒートマップ
+        // ============================================================
+        function renderRecords() {
+            document.getElementById('stat-streak').textContent = calculateStreak();
+            document.getElementById('stat-total-days').textContent = appState.history.length;
+            const totalEx = appState.history.reduce((sum, h) => sum + (h.count || 0), 0);
+            document.getElementById('stat-total-exercises').textContent = totalEx;
+
+            const heatmap = document.getElementById('heatmap-grid');
+            heatmap.innerHTML = '';
+            const countByDate = {};
+            appState.history.forEach(h => {
+                countByDate[h.date] = (countByDate[h.date] || 0) + 1;
+            });
+
+            for (let i = 29; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const c = countByDate[key] || 0;
+                const cell = document.createElement('div');
+                let bg = 'bg-slate-800 border-slate-700/60';
+                if (c === 1) bg = 'bg-emerald-500/70 border-emerald-400/60';
+                else if (c >= 2) bg = 'bg-emerald-400 border-emerald-300 shadow-sm shadow-emerald-400/40';
+                cell.className = `aspect-square rounded-md border ${bg} flex items-center justify-center text-[9px] font-num font-bold ${c > 0 ? 'text-slate-950' : 'text-slate-500'}`;
+                cell.textContent = d.getDate();
+                heatmap.appendChild(cell);
+            }
+
+            const list = document.getElementById('history-list');
+            if (appState.history.length === 0) {
+                list.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">まだ記録がありません。<br>今日のメニューを完了して記録を残そう！</div>`;
+                return;
+            }
+            list.innerHTML = appState.history.slice(0, 20).map(h => `
+                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 mb-0.5">
+                            <span class="font-num text-[11px] font-bold text-slate-400">${h.date}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">${h.part} / ${h.level}</span>
+                        </div>
+                        <p class="text-xs text-slate-200 truncate">${(h.exercises || []).join('・')}</p>
+                    </div>
+                    <span class="font-num text-xs font-extrabold text-emerald-400 shrink-0">+${h.xp} XP</span>
+                </div>
+            `).join('');
+        }
+
+        // ============================================================
+        // 6. カウントダウンタイマー
+        // ============================================================
+        let timerInterval = null;
+        let timerTotal = 30;
+        let timerRemaining = 30;
+        let timerRunning = false;
+        const RING_CIRCUMFERENCE = 276.46;
+
+        function updateTimerDisplay() {
+            const m = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
+            const s = String(timerRemaining % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${m}:${s}`;
+            const ratio = timerTotal > 0 ? (timerTotal - timerRemaining) / timerTotal : 0;
+            document.getElementById('timer-ring').style.strokeDashoffset = RING_CIRCUMFERENCE * ratio;
+        }
+
+        window.openTimer = function(sec = 30, title = 'カウントダウンタイマー') {
+            stopTimer();
+            timerTotal = sec;
+            timerRemaining = sec;
+            document.getElementById('timer-title').textContent = title;
+            document.getElementById('timer-status').textContent = '準備OK';
+            updateTimerDisplay();
+            const modal = document.getElementById('timer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerRunning = false;
+            document.getElementById('btn-timer-start').innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-slate-950"></i> スタート`;
+            lucide.createIcons();
+        }
+
+        function startTimer() {
+            if (timerRunning) {
+                stopTimer();
+                document.getElementById('timer-status').textContent = '一時停止';
+                return;
+            }
+            if (timerRemaining <= 0) timerRemaining = timerTotal;
+            timerRunning = true;
+            document.getElementById('timer-status').textContent = '計測中...';
+            document.getElementById('btn-timer-start').innerHTML = `<i data-lucide="pause" class="w-4 h-4 fill-slate-950"></i> 一時停止`;
+            lucide.createIcons();
+
+            timerInterval = setInterval(() => {
+                timerRemaining--;
+                updateTimerDisplay();
+                if (timerRemaining <= 0) {
+                    stopTimer();
+                    document.getElementById('timer-status').textContent = 'タイムアップ！';
+                    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                    showToast('タイマー終了！お疲れ様です！');
+                }
+            }, 1000);
+        }
+
+        // ============================================================
+        // 7. トースト & 初期化
+        // ============================================================
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add('opacity-0'), 2400);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateHeader();
+            renderWorkoutList();
+            renderRecords();
+            lucide.createIcons();
+
+            // 完了ボタン
+            document.getElementById('btn-complete-workout').addEventListener('click', completeWorkout);
+
+            // タイマー操作
+            document.getElementById('btn-open-timer-top').addEventListener('click', () => openTimer(30, 'インターバルタイマー'));
+            document.getElementById('btn-close-timer').addEventListener('click', () => {
+                stopTimer();
+                document.getElementById('timer-modal').classList.add('hidden');
+                document.getElementById('timer-modal').classList.remove('flex');
+            });
+            document.getElementById('btn-timer-start').addEventListener('click', startTimer);
+            document.getElementById('btn-timer-reset').addEventListener('click', () => {
+                stopTimer();
+                timerRemaining = timerTotal;
+                document.getElementById('timer-status').textContent = '準備OK';
+                updateTimerDisplay();
+            });
+            document.querySelectorAll('.timer-preset').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    stopTimer();
+                    timerTotal = parseInt(btn.dataset.sec, 10);
+                    timerRemaining = timerTotal;
+                    document.getElementById('timer-status').textContent = '準備OK';
+                    updateTimerDisplay();
+                });
+            });
+
+            // お祝いモーダル閉じる
+            document.getElementById('btn-close-celeb').addEventListener('click', () => {
+                document.getElementById('celebration-modal').classList.add('hidden');
+                document.getElementById('celebration-modal').classList.remove('flex');
+            });
+
+            // タブ切り替え
+            document.querySelectorAll('.nav-tab').forEach(tabBtn => {
+                tabBtn.addEventListener('click', () => {
+                    const target = tabBtn.dataset.tab;
+                    document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+                    document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+                    document.querySelectorAll('.nav-tab').forEach(b => {
+                        b.classList.remove('text-emerald-400');
+                        b.classList.add('text-slate-400');
+                    });
+                    tabBtn.classList.remove('text-slate-400');
+                    tabBtn.classList.add('text-emerald-400');
+                    if (target === 'records') renderRecords();
+                });
+            });
+
+            // バックアップ書き出し (JSON)
+            document.getElementById('btn-export').addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `corepulse-backup-${getTodayStr()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('バックアップを書き出しました');
+            });
+
+            // バックアップ読み込み (JSON)
+            document.getElementById('input-import').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (typeof imported.level === 'number' && Array.isArray(imported.history)) {
+                            appState = { ...appState, ...imported };
+                            ensureTodayLockedMenu();
+                            saveState();
+                            updateHeader();
+                            renderWorkoutList();
+                            renderRecords();
+                            showToast('データを復元しました！');
+                        } else {
+                            showToast('無効なファイル形式です');
+                        }
+                    } catch {
+                        showToast('読み込みに失敗しました');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // リセット確認モーダル
+            document.getElementById('btn-reset-data').addEventListener('click', () => {
+                const m = document.getElementById('confirm-modal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            });
+            document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+                const m = document.getElementById('confirm-modal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            });
+            document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEY);
+                appState = { xp: 0, level: 1, history: [], lockedDate: null, todayPart: 'all', todayLevel: 'beginner', currentMenu: [], completedToday: false };
+                ensureTodayLockedMenu();
+                updateHeader();
+                renderWorkoutList();
+                renderRecords();
+                const m = document.getElementById('confirm-modal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+                showToast('記録をリセットしました');
+            });
+        });
+    </script>
+</body>
+</html>
