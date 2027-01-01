@@ -34,7 +34,18 @@
       background: radial-gradient(circle at top, #152033 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100dvh;
+      padding-top: calc(16px + env(safe-area-inset-top));
       padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+    .top-safe-bar {
+      position: fixed;
+      top: 0;
+      inset-x: 0;
+      height: env(safe-area-inset-top);
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 45;
+      pointer-events: none;
     }
     .glass-card {
       background: linear-gradient(180deg, rgba(25, 34, 50, 0.92), rgba(19, 26, 38, 0.96));
@@ -65,7 +76,8 @@
   </style>
 </head>
 <body>
-  <div class="max-w-xl mx-auto px-4 pt-5">
+  <div class="top-safe-bar" aria-hidden="true"></div>
+  <div class="max-w-xl mx-auto px-4 pt-2">
     <!-- ヘッダー -->
     <header class="flex items-center justify-between mb-4">
       <div>
@@ -76,7 +88,7 @@
         <p id="dayCycleLabel" class="text-xs text-slate-400 mt-0.5">1日の切り替わり：毎日 5:00</p>
       </div>
       <div class="text-right">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold whitespace-nowrap">
           <span>Lv.<span id="levelBadge">1</span></span>
           <span class="text-slate-400">|</span>
           <span>🔥 <span id="streakBadge">0</span>日</span>
@@ -147,12 +159,21 @@
         </div>
       </div>
 
-      <div class="glass-card p-4">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-bold">過去30日間の継続ヒートマップ（5:00基準）</h3>
-          <span class="text-[11px] text-slate-400">達成＝緑</span>
+      <div class="glass-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold leading-snug">過去30日間の記録（5:00基準）</h3>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400 shrink-0 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>達成</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border border-sky-400 inline-block"></span>今日</span>
+          </div>
         </div>
-        <div id="heatmapGrid" class="grid grid-cols-10 gap-1.5"></div>
+
+        <div id="heatmapGrid" class="grid grid-cols-6 gap-1.5"></div>
+
+        <!-- 選択した日の詳細 -->
+        <div id="selectedDayDetail" class="rounded-xl bg-slate-900/80 border border-white/10 p-3 text-xs text-slate-300">
+          日付をタップすると記録の詳細が表示されます。
+        </div>
       </div>
     </section>
 
@@ -234,6 +255,11 @@
       return `${y}-${m}-${d}`;
     }
 
+    function getShortDateLabel(dateKey) {
+      const [, m, d] = dateKey.split('-');
+      return `${Number(m)}/${Number(d)}`;
+    }
+
     function getNextCutoffDate(now = new Date()) {
       const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), DAY_CUTOFF_HOUR, 0, 0, 0);
       if (now >= next) {
@@ -249,6 +275,13 @@
         h = Math.imul(h, 16777619);
       }
       return h >>> 0;
+    }
+
+    function getDayMeta(dateKey) {
+      const seed = hashString(dateKey);
+      const part = PARTS[seed % PARTS.length];
+      const diffIndex = (seed >>> 3) % DIFFS.length;
+      return { part, diffIndex, diff: DIFFS[diffIndex] };
     }
 
     function loadState() {
@@ -267,6 +300,7 @@
 
     let state = loadState();
     let currentDateKey = getCycleDateKey();
+    let selectedCalendarKey = currentDateKey;
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -274,11 +308,7 @@
 
     function ensureTodayMenu(dateKey) {
       if (!state.dailyMenus[dateKey]) {
-        const seed = hashString(dateKey);
-        const part = PARTS[seed % PARTS.length];
-        const diffIndex = (seed >>> 3) % DIFFS.length;
-        const diff = DIFFS[diffIndex];
-
+        const { part, diffIndex, diff } = getDayMeta(dateKey);
         const pool = EXERCISES.filter(e => e.part === part);
         const others = EXERCISES.filter(e => e.part !== part);
         const combined = [...pool, ...others];
@@ -345,8 +375,72 @@
       return streak;
     }
 
+    function selectCalendarDay(key) {
+      selectedCalendarKey = key;
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const heatmap = document.getElementById('heatmapGrid');
+      const now = new Date();
+      let cells = '';
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 86400000);
+        const key = getCycleDateKey(d);
+        const label = getShortDateLabel(key);
+        const ok = Boolean(state.history[key]);
+        const isToday = key === currentDateKey;
+        const isSelected = key === selectedCalendarKey;
+
+        const baseBg = ok
+          ? 'bg-emerald-400/90 text-slate-950 font-extrabold'
+          : 'bg-slate-800/90 text-slate-200 font-semibold';
+        const ringClass = isSelected
+          ? 'ring-2 ring-white scale-[1.03]'
+          : (isToday ? 'ring-2 ring-sky-400' : 'border border-white/5');
+
+        cells += `
+          <button
+            type="button"
+            onclick="selectCalendarDay('${key}')"
+            class="h-11 rounded-lg flex flex-col items-center justify-center leading-tight transition active:scale-95 ${baseBg} ${ringClass}"
+          >
+            <span class="text-[11px]">${label}</span>
+            <span class="text-[9px] ${ok ? 'text-slate-900' : 'text-slate-400'}">${ok ? '✓' : (isToday ? '今日' : '−')}</span>
+          </button>
+        `;
+      }
+      heatmap.innerHTML = cells;
+
+      const detail = document.getElementById('selectedDayDetail');
+      const done = Boolean(state.history[selectedCalendarKey]);
+      const meta = state.dailyMenus[selectedCalendarKey]
+        ? {
+            part: state.dailyMenus[selectedCalendarKey].part,
+            diff: DIFFS[state.dailyMenus[selectedCalendarKey].diffIndex]
+          }
+        : getDayMeta(selectedCalendarKey);
+      const todayBadge = selectedCalendarKey === currentDateKey
+        ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-300 text-[10px] font-bold">今日</span>'
+        : '';
+
+      detail.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-white text-sm">${selectedCalendarKey}${todayBadge}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">部位：${meta.part} ／ 難易度：${meta.diff.name}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${done ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/30' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
+            ${done ? '✓ 達成済み' : '未達成'}
+          </span>
+        </div>
+      `;
+    }
+
     function render() {
       currentDateKey = getCycleDateKey();
+      if (!selectedCalendarKey) selectedCalendarKey = currentDateKey;
+
       const menu = ensureTodayMenu(currentDateKey);
       const diff = DIFFS[menu.diffIndex];
       const lv = calcLevel(state.xp);
@@ -406,16 +500,7 @@
       document.getElementById('statStreak').textContent = streak;
       document.getElementById('statTotal').textContent = state.totalCompleted;
 
-      const heatmap = document.getElementById('heatmapGrid');
-      const now = new Date();
-      let cells = '';
-      for (let i = 29; i >= 0; i--) {
-        const d = new Date(now.getTime() - i * 86400000);
-        const key = getCycleDateKey(d);
-        const ok = Boolean(state.history[key]);
-        cells += `<div title="${key}" class="aspect-square rounded-md ${ok ? 'bg-emerald-400' : 'bg-slate-800'}"></div>`;
-      }
-      heatmap.innerHTML = cells;
+      renderCalendar();
     }
 
     function toggleCheck(idx) {
@@ -434,6 +519,7 @@
       state.totalCompleted += 1;
       state.history[currentDateKey] = true;
       menu.checked = menu.items.map(() => true);
+      selectedCalendarKey = currentDateKey;
       saveState();
       render();
 
@@ -539,6 +625,7 @@
 
       const latestKey = getCycleDateKey(now);
       if (latestKey !== currentDateKey) {
+        selectedCalendarKey = latestKey;
         render();
       }
     }, 1000);
